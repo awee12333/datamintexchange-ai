@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataMintExchange</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0514;
+      --surf: #120D1C;
+      --surf-2: #191226;
+      --primary: #A855F7;
+      --primary-soft: rgba(168, 85, 247, 0.15);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: rgba(255,255,255,0.08);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 20px 40px rgba(0,0,0,0.35);
+      --radius: 12px;
+      --sidebar-width: 240px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+    body { display: flex; }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      position: fixed;
+      inset: 0 auto 0 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 14%), var(--surf);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: radial-gradient(circle at top left, #d8b4fe, var(--primary) 50%, #581c87 100%);
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.35);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .brand-text span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 12px 12px 14px;
+      border-left: 3px solid transparent;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .nav button:hover {
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+    }
+
+    .nav button.active {
+      background: var(--primary-soft);
+      color: var(--text);
+      border-left-color: var(--primary);
+    }
+
+    .nav-icon {
+      width: 16px;
+      text-align: center;
+      opacity: 0.8;
+      font-size: 14px;
+    }
+
+    .agent-panel {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: var(--surf-2);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-label, .eyebrow, .table thead th {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .agent-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0 12px;
+    }
+
+    .agent-count {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .token-day {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .agent-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .agent-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 rgba(168, 85, 247, 0.6);
+      animation: pulse 1.8s infinite;
+    }
+
+    .dot.incident {
+      background: var(--danger);
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
+    }
+
+    .main {
+      margin-left: var(--sidebar-width);
+      width: calc(100% - var(--sidebar-width));
+      padding: 32px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      margin: 8px 0;
+      font-size: 32px;
+      line-height: 1.1;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .refresh-pill, .btn, .filter, .badge {
+      border-radius: 999px;
+    }
+
+    .refresh-pill {
+      border: 1px solid var(--border);
+      background: var(--surf);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .refresh-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: 0;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-value {
+      margin: 10px 0 6px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .delta {
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .delta.up { color: var(--success); }
+    .delta.warn { color: var(--warning); }
+    .delta.info { color: var(--info); }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2 {
+      margin: 6px 0 0;
+      font-size: 16px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter {
+      background: var(--surf-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+    }
+
+    .table thead th {
+      text-align: left;
+      padding: 0 0 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table tbody td {
+      padding: 14px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .table tbody tr:hover {
+      background: rgba(255,255,255,0.02);
+    }
+
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge.success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .badge.warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .badge.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .badge.info { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+    .badge.primary { background: var(--primary-soft); color: #d8b4fe; }
+
+    .insight-list, .royalty-list, .mini-stats, .log-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .insight, .royalty-item, .mini-stat, .log-item {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.015);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .insight strong, .royalty-item strong, .mini-stat strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .insight p, .royalty-item p, .mini-stat p, .log-item p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .chart {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      height: 210px;
+      padding-top: 14px;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .bar-stack {
+      width: 100%;
+      max-width: 56px;
+      height: 170px;
+      display: flex;
+      align-items: end;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 10px 10px 4px 4px;
+      background: linear-gradient(180deg, #d8b4fe 0%, var(--primary) 65%, #6b21a8 100%);
+      position: relative;
+    }
+
+    .bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 30%);
+      border-radius: inherit;
+    }
+
+    .bar-group span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      height: 14px;
+    }
+
+    .skeleton::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      border: 0;
+    }
+
+    @media (max-width: 1100px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid, .footer-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      body { display: block; }
+      .sidebar {
+        position: static;
+        width: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .main {
+        margin-left: 0;
+        width: 100%;
+        padding: 20px;
+      }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .metrics { grid-template-columns: 1fr; }
+      .nav { grid-template-columns: 1fr; }
+      .topbar { align-items: stretch; }
+      .top-actions { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="brand">
+      <div class="brand-mark">DM</div>
+      <div class="brand-text">
+        <strong>DataMintExchange</strong>
+        <span>Agent commerce console</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav"></nav>
+
+    <section class="agent-panel" aria-label="Agent status panel">
+      <div class="panel-label">Agent status</div>
+      <div class="agent-summary">
+        <div>
+          <div class="agent-count">7 online</div>
+          <div class="token-day">18M tokens/day budgeted</div>
+        </div>
+        <span class="badge primary">99.82% uptime</span>
+      </div>
+      <div class="agent-list" id="agentList"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="hero">
+        <div class="eyebrow">Tokenized data marketplace</div>
+        <h1 id="viewTitle">Data Marketplace</h1>
+        <p id="viewDescription">Real-time marketplace activity with agent-driven coordination across listing, pricing, quality, and fraud defense.</p>
+      </div>
+      <div class="top-actions">
+        <div class="refresh-pill" aria-live="polite">
+          <span class="refresh-indicator"></span>
+          <span id="lastRefresh">Live sync • 00:00:00 UTC</span>
+        </div>
+        <button class="btn secondary" id="simulateBtn">Simulate 30s refresh</button>
+        <button class="btn">Deploy agent workflow</button>
+      </div>
+    </div>
+
+    <section class="metrics" id="metrics" aria-label="Key metrics"></section>
+
+    <section class="content-grid">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="panel-label">Primary view</div>
+            <h2 id="tableTitle">Marketplace inventory</h2>
+          </div>
+          <div class="controls">
+            <select class="filter" aria-label="Network filter">
+              <option>All chains</option>
+              <option>EVM</option>
+              <option>Solana</option>
+            </select>
+            <select class="filter" aria-label="State filter">
+              <option>All statuses</option>
+              <option>Healthy</option>
+              <option>Warning</option>
+              <option>Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" aria-label="Operational data table">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="panel-label">Agent insights</div>
+            <h2 id="insightTitle">Coordinated recommendations</h2>
+          </div>
+          <span class="badge info">mimo-v2.5pro assisted</span>
+        </div>
+        <div class="insight-list" id="insightList"></div>
+      </article>
+    </section>
+
+    <section class="footer-grid">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="panel-label">Trend chart</div>
+            <h2 id="chartTitle">7-day volume profile</h2>
+          </div>
+          <span class="badge success">Polling every 30s</span>
+        </div>
+        <div class="chart" id="chart" aria-label="Bar chart"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <div class="panel-label">Supplemental detail</div>
+            <h2 id="sideCardTitle">Royalty lanes</h2>
+          </div>
+          <span class="badge warning" id="sideBadge">Autonomous routing</span>
+        </div>
+        <div id="sideContent"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const appData = {
+      agents: [
+        { name: 'Dataset Lister', healthy: true, load: '214 q/m' },
+        { name: 'Access Controller', healthy: true, load: '1.4k grants' },
+        { name: 'Usage Meter', healthy: true, load: '98.2k calls' },
+        { name: 'Price Oracle', healthy: true, load: '42 feeds' },
+        { name: 'Quality Scorer', healthy: true, load: '612 checks' },
+        { name: 'Royalty Distributor', healthy: true, load: '$182k routed' },
+        { name: 'Fraud Detector', healthy: false, load: '2 alerts open' }
+      ],
+      views: {
+        marketplace: {
+          title: 'Data Marketplace',
+          description: 'Browse tokenized datasets, monitor fills, and track agent coordination across multichain inventory.',
+          tableTitle: 'Marketplace inventory',
+          insightTitle: 'Marketplace recommendations',
+          chartTitle: '7-day volume profile',
+          sideTitle: 'Top collections',
+          sideBadge: 'Dataset liquidity',
+          metrics: [
+            { label: 'Active listings', value: '1,284', delta: '+12.4% vs 24h', tone: 'up' },
+            { label: 'GMV routed', value: '$2.84M', delta: '+$182k in the last hour', tone: 'up' },
+            { label: 'Avg access price', value: '$42.18', delta: 'Oracle tightened spread 3.1%', tone: 'info' },
+            { label: 'Fraud risk score', value: '0.18', delta: '2 collections under review', tone: 'warn' }
+          ],
+          columns: ['Dataset', 'Chain', 'Price', 'Quality', 'Status'],
+          rows: [
+            ['GeoPulse-ETH', 'EVM', '$38.20', '96/100', '<span class="badge success">Hot</span>'],
+            ['RetailFlow-SOL', 'Solana', '$51.00', '92/100', '<span class="badge info">Stable</span>'],
+            ['WalletGraph-X', 'EVM', '$74.12', '88/100', '<span class="badge warning">Review</span>'],
+            ['AIFeeds-L2', 'EVM', '$24.60', '97/100', '<span class="badge success">Scaling</span>']
+          ],
+          insights: [
+            ['Price Oracle repriced GeoPulse-ETH +4.2%', 'Demand accelerated after two whale purchases; keeping spread tight preserves conversion.'],
+            ['Fraud Detector flagged WalletGraph-X', 'Cross-market metadata divergence detected on 3 mirrored listings; require provenance refresh.'],
+            ['Quality Scorer promoted AIFeeds-L2', 'Freshness and schema consistency moved above the marketplace growth threshold.']
+          ],
+          chart: [62, 84, 73, 96, 110, 125, 118],
+          sideType: 'mini-stats',
+          sideItems: [
+            ['On-chain telemetry', '412 active buyers • 68% repeat purchase rate'],
+            ['Enterprise feeds', '18 premium datasets averaging $91.40 per stream'],
+            ['Synthetic bundles', 'Fastest growth segment at +28% weekly volume']
+          ]
+        },
+        access: {
+          title: 'Access Manager',
+          description: 'Control delegated permissions, API entitlements, and policy enforcement across agent wallets.',
+          tableTitle: 'Permission queue',
+          insightTitle: 'Access control insights',
+          chartTitle: 'Grant approvals over 7 days',
+          sideTitle: 'Policy posture',
+          sideBadge: 'Delegated permissions',
+          metrics: [
+            { label: 'Active grants', value: '8,412', delta: '+318 since midnight', tone: 'up' },
+            { label: 'Revocations', value: '126', delta: 'Auto-revoked stale sessions', tone: 'warn' },
+            { label: 'Median grant time', value: '4.2s', delta: 'Below 30s success target', tone: 'info' },
+            { label: 'Policy violations', value: '7', delta: 'All contained by controller', tone: 'warn' }
+          ],
+          columns: ['Consumer', 'Scope', 'Wallet', 'TTL', 'Status'],
+          rows: [
+            ['agent:alpha-91', 'market/raw', '0x8e2...1fa', '24h', '<span class="badge success">Granted</span>'],
+            ['dao:atlas', 'pricing/premium', '0xf14...aa1', '6h', '<span class="badge info">Renewing</span>'],
+            ['bot:relay-7', 'usage/export', '7Yk...v3Q', '1h', '<span class="badge warning">Rate-limited</span>'],
+            ['svc:index-4', 'market/stream', '0x922...de4', '72h', '<span class="badge success">Granted</span>']
+          ],
+          insights: [
+            ['Access Controller removed 43 stale delegates', 'Expired wallets had no qualifying heartbeat in the last 3 polling windows.'],
+            ['Fraud Detector throttled relay-7', 'Burst patterns exceeded the confidence baseline for legitimate usage.'],
+            ['Usage Meter suggested premium upgrade', 'Atlas DAO is operating at 91% of current entitlement capacity.']
+          ],
+          chart: [48, 56, 61, 58, 69, 72, 74],
+          sideType: 'log-list',
+          sideItems: [
+            ['Role templates synced', 'Dataset seller, broker, and enterprise consumer profiles updated 14m ago.'],
+            ['MFA challenge pass rate', '99.1% across high-value unlocks this cycle.'],
+            ['Delegation key rotation', 'Next automated rotation scheduled in 6h 12m.']
+          ]
+        },
+        usage: {
+          title: 'Usage Metering',
+          description: 'Track API calls, stream consumption, and billable utilization with real-time anomaly detection.',
+          tableTitle: 'Consumption ledger',
+          insightTitle: 'Metering highlights',
+          chartTitle: 'Billable requests over 7 days',
+          sideTitle: 'Settlement notes',
+          sideBadge: 'Usage analytics',
+          metrics: [
+            { label: 'Requests / min', value: '98.2k', delta: '+9.8% peak demand', tone: 'up' },
+            { label: 'Billable units', value: '14.6M', delta: '$146k pending settlement', tone: 'info' },
+            { label: 'Overage accounts', value: '34', delta: '12 near automatic upsell', tone: 'warn' },
+            { label: 'Dropped events', value: '0.02%', delta: 'Within SLO threshold', tone: 'up' }
+          ],
+          columns: ['Dataset', 'Consumer', 'Calls', 'Unit Cost', 'Status'],
+          rows: [
+            ['GeoPulse-ETH', 'atlas-dao', '1.8M', '$0.002', '<span class="badge success">Settling</span>'],
+            ['RetailFlow-SOL', 'relay-7', '422k', '$0.003', '<span class="badge warning">Spike</span>'],
+            ['AIFeeds-L2', 'index-4', '3.2M', '$0.001', '<span class="badge info">Streaming</span>'],
+            ['WalletGraph-X', 'alpha-91', '208k', '$0.008', '<span class="badge danger">Capped</span>']
+          ],
+          insights: [
+            ['Usage Meter detected a burst on RetailFlow-SOL', 'Consumption rose 5.6x above baseline; metering switched the account to adaptive throttle.'],
+            ['Royalty Distributor precomputed batch settlements', 'High confidence settlement paths reduce payout lag for top sellers.'],
+            ['Price Oracle recommended tier change', 'WalletGraph-X remains expensive per request relative to realized quality.']
+          ],
+          chart: [71, 76, 82, 88, 92, 105, 113],
+          sideType: 'royalty-list',
+          sideItems: [
+            ['Pending payout batch', '$146,220 routed to 37 publishers on next block finality.'],
+            ['High-usage account cohort', '9 wallets account for 41% of all billable traffic.'],
+            ['Compression savings', 'Off-chain rollups reduced settlement gas by 18%.']
+          ]
+        },
+        pricing: {
+          title: 'Pricing Engine',
+          description: 'Observe oracle behavior, spread management, and elasticity signals used to reprice tokenized datasets.',
+          tableTitle: 'Oracle pricing table',
+          insightTitle: 'Pricing intelligence',
+          chartTitle: 'Price index movement',
+          sideTitle: 'Elasticity model',
+          sideBadge: 'Oracle managed',
+          metrics: [
+            { label: 'Oracle updates', value: '42', delta: '7 critical reprices today', tone: 'info' },
+            { label: 'Median spread', value: '2.8%', delta: '-0.4% after sync', tone: 'up' },
+            { label: 'Premium SKUs', value: '118', delta: 'Demand-driven repricing active', tone: 'up' },
+            { label: 'Underpriced alerts', value: '11', delta: 'Awaiting lister confirmation', tone: 'warn' }
+          ],
+          columns: ['Dataset', 'Floor', 'Current', 'Elasticity', 'Status'],
+          rows: [
+            ['GeoPulse-ETH', '$34.00', '$38.20', '0.81', '<span class="badge success">Optimal</span>'],
+            ['RetailFlow-SOL', '$47.00', '$51.00', '0.74', '<span class="badge info">Balanced</span>'],
+            ['WalletGraph-X', '$79.00', '$74.12', '0.39', '<span class="badge warning">Discounted</span>'],
+            ['AIFeeds-L2', '$21.00', '$24.60', '0.88', '<span class="badge success">Rising</span>']
+          ],
+          insights: [
+            ['Oracle spread compressed on GeoPulse-ETH', 'Buy-side confidence supports a higher floor without sacrificing fill velocity.'],
+            ['Quality Scorer reduced WalletGraph-X ceiling', 'Confidence degradation on freshness lowered acceptable premium exposure.'],
+            ['Dataset Lister opened a premium lane for AIFeeds-L2', 'Higher throughput and freshness justify upsell placement.']
+          ],
+          chart: [52, 57, 59, 61, 68, 66, 72],
+          sideType: 'mini-stats',
+          sideItems: [
+            ['Elastic demand cluster', '31 datasets perform best inside a 2–4% spread band.'],
+            ['Long-tail inventory', '220 assets need oracle updates less than once per day.'],
+            ['Cross-chain divergence', 'Solana prices lead EVM by 11 minutes on average.']
+          ]
+        },
+        royalty: {
+          title: 'Royalty Dashboard',
+          description: 'Monitor publisher splits, automated routing, and real-time royalty distribution across chains.',
+          tableTitle: 'Royalty settlement queue',
+          insightTitle: 'Distribution insights',
+          chartTitle: '7-day payout volume',
+          sideTitle: 'Payout lanes',
+          sideBadge: 'Autonomous settlement',
+          metrics: [
+            { label: 'Payouts today', value: '$182k', delta: '37 publishers settled', tone: 'up' },
+            { label: 'Avg payout lag', value: '2.7 min', delta: 'Below target operating band', tone: 'info' },
+            { label: 'Split disputes', value: '3', delta: 'All held in review', tone: 'warn' },
+            { label: 'Gas saved', value: '18%', delta: 'Via batched routing', tone: 'up' }
+          ],
+          columns: ['Publisher', 'Dataset', 'Split', 'Chain', 'Status'],
+          rows: [
+            ['Helix Labs', 'GeoPulse-ETH', '12.5%', 'EVM', '<span class="badge success">Paid</span>'],
+            ['Nova Grid', 'RetailFlow-SOL', '9.0%', 'Solana', '<span class="badge info">Queued</span>'],
+            ['Graphmint', 'WalletGraph-X', '15.2%', 'EVM', '<span class="badge warning">Dispute</span>'],
+            ['LayerSense', 'AIFeeds-L2', '8.8%', 'EVM', '<span class="badge success">Paid</span>']
+          ],
+          insights: [
+            ['Royalty Distributor batched 112 micro-payouts', 'Aggregation reduced average settlement cost below the $0.01 success target.'],
+            ['Fraud Detector paused Graphmint distribution', 'Conflicting split signatures require manual attestation before release.'],
+            ['Usage Meter advanced settlement forecasts', 'Expected payout volume will rise 14% if current traffic persists.']
+          ],
+          chart: [39, 44, 51, 58, 64, 71, 76],
+          sideType: 'royalty-list',
+          sideItems: [
+            ['Fast lane', 'Top publishers on EVM settle in under 90 seconds.'],
+            ['Solana route', 'Average finality adds 22 seconds but cuts fees sharply.'],
+            ['Held in review', '3 distributions paused pending split-signature reconciliation.']
+          ]
+        }
+      }
+    };
+
+    const navItems = [
+      { key: 'marketplace', label: 'Data Marketplace', icon: '◫' },
+      { key: 'access', label: 'Access Manager', icon: '⛨' },
+      { key: 'usage', label: 'Usage Metering', icon: '◌' },
+      { key: 'pricing', label: 'Pricing Engine', icon: '◭' },
+      { key: 'royalty', label: 'Royalty Dashboard', icon: '◈' }
+    ];
+
+    const nav = document.getElementById('nav');
+    const agentList = document.getElementById('agentList');
+    const metrics = document.getElementById('metrics');
+    const tableHead = document.getElementById('tableHead');
+    const tableBody = document.getElementById('tableBody');
+    const insightList = document.getElementById('insightList');
+    const chart = document.getElementById('chart');
+    const sideContent = document.getElementById('sideContent');
+
+    let currentView = 'marketplace';
+
+    function renderAgents() {
+      agentList.innerHTML = appData.agents.map(agent => `
+        <div class="agent-row">
+          <span class="status-wrap"><span class="dot ${agent.healthy ? '' : 'incident'}"></span>${agent.name}</span>
+          <span>${agent.load}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderNav() {
+      nav.innerHTML = navItems.map(item => `
+        <button class="${item.key === currentView ? 'active' : ''}" data-view="${item.key}" aria-pressed="${item.key === currentView}">
+          <span class="nav-icon">${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      nav.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentView = btn.dataset.view;
+          renderNav();
+          renderView();
+        });
+      });
+    }
+
+    function renderMetrics(items) {
+      metrics.innerHTML = items.map(item => `
+        <article class="card">
+          <div class="panel-label">${item.label}</div>
+          <div class="metric-value">${item.value}</div>
+          <div class="delta ${item.tone}">${item.delta}</div>
+        </article>
+      `).join('');
+    }
+
+    function renderTable(columns, rows) {
+      tableHead.innerHTML = `<tr>${columns.map(col => `<th scope="col">${col}</th>`).join('')}</tr>`;
+      tableBody.innerHTML = rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
+    }
+
+    function renderInsights(items) {
+      insightList.innerHTML = items.map(([title, body]) => `
+        <div class="insight">
+          <strong>${title}</strong>
+          <p>${body}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderChart(values) {
+      const max = Math.max(...values);
+      chart.innerHTML = values.map((value, index) => `
+        <div class="bar-group">
+          <div class="bar-stack">
+            <div class="bar" style="height:${(value / max) * 100}%" aria-label="Day ${index + 1}: ${value}"></div>
+          </div>
+          <span>D${index + 1}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderSide(type, items) {
+      const className = type === 'royalty-list' ? 'royalty-list' : type === 'log-list' ? 'log-list' : 'mini-stats';
+      sideContent.innerHTML = `<div class="${className}">${items.map(([title, body]) => `
+        <div class="${type === 'royalty-list' ? 'royalty-item' : type === 'log-list' ? 'log-item' : 'mini-stat'}">
+          <strong>${title}</strong>
+          <p>${body}</p>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    function renderView() {
+      const view = appData.views[currentView];
+      document.getElementById('viewTitle').textContent = view.title;
+      document.getElementById('viewDescription').textContent = view.description;
+      document.getElementById('tableTitle').textContent = view.tableTitle;
+      document.getElementById('insightTitle').textContent = view.insightTitle;
+      document.getElementById('chartTitle').textContent = view.chartTitle;
+      document.getElementById('sideCardTitle').textContent = view.sideTitle;
+      document.getElementById('sideBadge').textContent = view.sideBadge;
+      renderMetrics(view.metrics);
+      renderTable(view.columns, view.rows);
+      renderInsights(view.insights);
+      renderChart(view.chart);
+      renderSide(view.sideType, view.sideItems);
+    }
+
+    function updateRefreshTime() {
+      const now = new Date();
+      document.getElementById('lastRefresh').textContent = `Live sync • ${now.toUTCString().split(' ')[4]} UTC`;
+    }
+
+    function simulateRefresh() {
+      metrics.innerHTML = Array.from({ length: 4 }).map(() => `
+        <article class="card">
+          <div class="skeleton" style="width:40%"></div>
+          <div class="skeleton" style="width:65%; height:28px; margin:14px 0 8px"></div>
+          <div class="skeleton" style="width:55%"></div>
+        </article>
+      `).join('');
+
+      setTimeout(() => {
+        updateRefreshTime();
+        renderView();
+      }, 700);
+    }
+
+    document.getElementById('simulateBtn').addEventListener('click', simulateRefresh);
+
+    renderAgents();
+    renderNav();
+    renderView();
+    updateRefreshTime();
+    setInterval(updateRefreshTime, 30000);
+  </script>
+</body>
+</html>
